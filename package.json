@@ -12,6 +12,7 @@
     "start:backend": "node dist/backend/main.js",
     "start:render": "node dist/render-main.js",
     "start:telegram": "node dist/main.js",
+    "test:runtime": "node --experimental-test-module-mocks --import=tsx --test --test-concurrency=1 src/*.test.ts src/backend/*.test.ts",
     "typecheck": "tsc --noEmit",
     "test:automation": "node --test --test-concurrency=1 scripts/*.test.mjs"
   },
@@ -31,7 +32,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@invisible-labs/sdk": "0.6.0-devnet.1-dev.114.1",
+    "@invisible-labs/sdk": "0.6.0-devnet.4",
     "bs58": "^6.0.0",
     "express": "^5.2.1",
     "telegraf": "^4.16.3"

@@ -6,6 +6,7 @@ import {
   sdkInstallSpec,
   validateSdkVersion,
   SDK_PACKAGE_NAME,
+  SDK_PUBLIC_REGISTRY,
 } from "./update-sdk-dependency.mjs";
 
 describe("SDK dependency updater", () => {
@@ -14,6 +15,7 @@ describe("SDK dependency updater", () => {
       sdkInstallSpec("0.6.0-devnet.2-dev.123.1"),
       "@invisible-labs/sdk@0.6.0-devnet.2-dev.123.1",
     );
+    assert.equal(SDK_PUBLIC_REGISTRY, "https://registry.npmjs.org");
   });
 
   it("accepts stable and prerelease versions", () => {

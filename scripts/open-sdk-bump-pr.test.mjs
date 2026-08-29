@@ -42,6 +42,7 @@ describe("SDK bump pull request helper", () => {
 
   it("does not put source repository internals in the pull request body", () => {
     const body = sdkBumpPullRequestBody("0.6.0-devnet.2-dev.123.1");
+    assert.match(body, /^## Problem \/ Context/u);
     assert.match(
       body,
       /@invisible-labs\/sdk to 0\.6\.0-devnet\.2-dev\.123\.1/u,
@@ -195,13 +196,12 @@ describe("SDK bump pull request helper", () => {
     }
   });
 
-  it("assigns automated pull requests to the repository owner", () => {
+  it("labels automated pull requests without a personal assignee", () => {
     const helper = readFileSync(
       new URL("./open-sdk-bump-pr.mjs", import.meta.url),
       "utf8",
     );
-    assert.match(helper, /PULL_REQUEST_ASSIGNEE = "JWMatheo"/u);
-    assert.match(helper, /"--assignee",\s*PULL_REQUEST_ASSIGNEE/u);
+    assert.doesNotMatch(helper, /JWMatheo|--assignee/u);
     assert.match(helper, /PULL_REQUEST_LABEL = "infra"/u);
     assert.match(helper, /"--label",\s*PULL_REQUEST_LABEL/u);
   });
