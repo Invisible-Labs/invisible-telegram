@@ -20,6 +20,7 @@ concurrency:
 
 env:
   SDK_PACKAGE_NAME: "@invisible-labs/sdk"
+  SDK_PUBLIC_REGISTRY: "https://registry.npmjs.org"
 
 jobs:
   bump:
@@ -67,17 +68,12 @@ jobs:
 
       - name: Verify SDK package availability
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.SDK_PRIVATE_PACKAGE_READ_TOKEN }}
           SDK_VERSION: ${{ steps.sdk-input.outputs.version }}
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::error::Missing SDK_PRIVATE_PACKAGE_READ_TOKEN."
-            exit 1
-          fi
-          resolved_version="$(npm view "${SDK_PACKAGE_NAME}@${SDK_VERSION}" version)"
+          resolved_version="$(npm view "${SDK_PACKAGE_NAME}@${SDK_VERSION}" version --registry="${SDK_PUBLIC_REGISTRY}")"
           if [ "${resolved_version}" != "${SDK_VERSION}" ]; then
-            echo "::error::GitHub Packages resolved ${resolved_version}, expected ${SDK_VERSION}."
+            echo "::error::Public npm resolved ${resolved_version}, expected ${SDK_VERSION}."
             exit 1
           fi
 
@@ -86,7 +82,6 @@ jobs:
 
       - name: Update exact SDK dependency
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.SDK_PRIVATE_PACKAGE_READ_TOKEN }}
           SDK_VERSION: ${{ steps.sdk-input.outputs.version }}
         run: node scripts/update-sdk-dependency.mjs --version "$SDK_VERSION"
 
@@ -107,9 +102,10 @@ jobs:
           done < <(git status --porcelain=v1 | sed 's/^...//')
 
       - name: Install exact lockfile
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.SDK_PRIVATE_PACKAGE_READ_TOKEN }}
-        run: npm ci
+        run: npm ci --registry="${SDK_PUBLIC_REGISTRY}"
+
+      - name: Test Telegram runtime
+        run: npm run test:runtime
 
       - name: Typecheck Telegram application
         run: npm run typecheck
@@ -118,9 +114,7 @@ jobs:
         run: npm run build
 
       - name: Audit installed dependency tree
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.SDK_PRIVATE_PACKAGE_READ_TOKEN }}
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=high --registry="${SDK_PUBLIC_REGISTRY}"
 
       - name: Commit and open SDK bump PR
         env:

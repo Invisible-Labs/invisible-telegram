@@ -4,9 +4,8 @@ Simple Telegram bot example for Invisible SDK integrations.
 
 ## Run
 
-Use Node.js 22 or newer, export a GitHub Packages read token as described below,
-create a `.env` file from `.env.example`, and set the Telegram token and a
-shared local backend token.
+Use Node.js 22 or newer, create a `.env` file from `.env.example`, and set the
+Telegram token and a shared local backend token.
 
 ```text
 TELEGRAM_BOT_TOKEN=your_bot_token
@@ -19,6 +18,7 @@ Run the backend in one terminal:
 
 ```bash
 npm ci
+npm run test:runtime
 npm run typecheck
 npm run dev:backend
 ```
@@ -34,6 +34,11 @@ and the demo transfer records. After a transfer or refund request, the bot polls
 status every five seconds and updates the progress message automatically. The
 backend opens the coordinator session lazily on the first SDK action and closes
 it after five minutes without SDK traffic.
+
+The backend uses the public SDK Azure coordinator preset by default. Set
+`COORDINATOR_WS_URL` only when testing another compatible public route. The SDK
+embeds the release trust policy and rejects insecure or loopback coordinator
+routes. The demo requests the SDK's current minimum transfer amount.
 
 To run the Render-shaped single-process service locally, use the same `.env`
 file and run:
@@ -73,37 +78,27 @@ Render services can sleep or restart, which loses active transfer records and
 pollers. Add durable storage and a durable job/notification mechanism before
 treating this as a production deployment.
 
-### SDK package requirement
+### Public SDK package
 
-The bot consumes the published private `@invisible-labs/sdk` package. The project
-`.npmrc` maps the `@invisible-labs` scope to GitHub Packages and reads the token
-from `NODE_AUTH_TOKEN`.
-
-For local installation, export a GitHub Packages read token before running npm:
+The bot consumes the public `@invisible-labs/sdk` package from npm. Installation
+does not require a package token:
 
 ```bash
-export NODE_AUTH_TOKEN=your_github_packages_read_token
 npm ci
 ```
 
 The lockfile pins the SDK version used by the bot. Update it explicitly when a
-new private `dev` package should be tested:
+new public package should be tested:
 
 ```bash
-npm install --save-exact @invisible-labs/sdk@<exact-version>
+npm install --save-exact @invisible-labs/sdk@<exact-version> --registry=https://registry.npmjs.org
 ```
 
-When a new published SDK dev version is available, the `SDK Dev Bump` workflow
+When a new published SDK version is available, the `SDK Dev Bump` workflow
 opens a pull request with the exact package version, updates both manifests,
-and runs the typecheck, build, and high-severity npm audit checks before the PR
-is created. Use the workflow's manual dispatch input to replay a specific
-version if the automatic event needs recovery.
+and runs the runtime tests, typecheck, build, and high-severity npm audit against
+the public registry before the PR is created. Use the workflow's manual dispatch
+input to replay a specific version if the automatic event needs recovery.
 
 Run `npm run test:automation` locally to validate the bump helpers and workflow
 contract.
-
-The workflow requires the `SDK_PRIVATE_PACKAGE_READ_TOKEN` repository secret
-with read access to the private GitHub Package.
-
-Render must provide `NODE_AUTH_TOKEN` to the web service so its `npm ci` build
-command can install the private package.

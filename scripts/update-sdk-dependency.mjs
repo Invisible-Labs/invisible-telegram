@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const SDK_PACKAGE_NAME = "@invisible-labs/sdk";
+export const SDK_PUBLIC_REGISTRY = "https://registry.npmjs.org";
 const NUMERIC_IDENTIFIER = "(?:0|[1-9]\\d*)";
 const NON_NUMERIC_IDENTIFIER = "\\d*[A-Za-z-][0-9A-Za-z-]*";
 const PRERELEASE_IDENTIFIER = `(?:${NUMERIC_IDENTIFIER}|${NON_NUMERIC_IDENTIFIER})`;
@@ -95,7 +96,12 @@ function runNpmInstall(version, env) {
   const beforeLockfile = readPackageLock();
   const result = spawnSync(
     "npm",
-    ["install", "--save-exact", sdkInstallSpec(version)],
+    [
+      "install",
+      "--save-exact",
+      sdkInstallSpec(version),
+      `--registry=${SDK_PUBLIC_REGISTRY}`,
+    ],
     {
       encoding: "utf8",
       env,

@@ -2,19 +2,19 @@ import { randomUUID } from "node:crypto";
 import { closeSession, createSession, type Session } from "@invisible-labs/sdk";
 import {
   contractRequest,
+  INSTANT_PAYOUT_WINDOW_MS,
+  MIN_ENTRY_AMOUNT_LAMPORTS,
   recoveryCodeFromHex,
   requestRefund,
   sync,
-  type ClientSwapState,
   type NormalUserRefundability,
   type NormalUserSettlementPhase,
+  type SyncUserResponse,
 } from "@invisible-labs/sdk/user";
-import { getCoordinatorConfig } from "../config.js";
+import { getCoordinatorUrl } from "../config.js";
 import { TransferStore, type TransferRecord } from "./transfer-store.js";
 
-const DEMO_AMOUNT_LAMPORTS = 400_000_000;
 const DEMO_DESTINATION_ADDRESS = "CWphQhNYhrRo8hzWToYGYjor3CybNMgrQGYMXoon8Y7x";
-const INSTANT_PAYOUT_WINDOW_MS = 0;
 const SESSION_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 export type CreatedTransfer = {
@@ -26,7 +26,7 @@ export type CreatedTransfer = {
 
 export type TransferStatus = {
   readonly transferId: string;
-  readonly state: ClientSwapState;
+  readonly state: SyncUserResponse["state"];
   readonly settlementPhase: NormalUserSettlementPhase | null;
   readonly refundability: NormalUserRefundability | null;
   readonly depositAddress: string;
@@ -72,7 +72,7 @@ export class InvisibleService implements InvisibleBackendService {
     const sessionPromise =
       this.sessionCreationPromise ??
       (this.sessionCreationPromise = createSession({
-        coordinator: getCoordinatorConfig(),
+        coordinatorUrl: getCoordinatorUrl(),
       }).then((session) => {
         this.session = session;
         return session;
@@ -98,7 +98,7 @@ export class InvisibleService implements InvisibleBackendService {
     return this.withQueuedContractRequest(async () => {
       const session = await this.ensureSession();
       const result = await contractRequest(session, {
-        amountLamports: DEMO_AMOUNT_LAMPORTS,
+        amountLamports: MIN_ENTRY_AMOUNT_LAMPORTS,
         payoutPolicy: {
           destinations: [
             {
@@ -171,6 +171,8 @@ export class InvisibleService implements InvisibleBackendService {
 
     const session = await this.ensureSession();
     return requestRefund(session, {
+      swapId: record.swapId,
+      syncSecret: record.syncSecret,
       recoveryCode: recoveryCodeFromHex(record.recoveryCodeHex),
     });
   }

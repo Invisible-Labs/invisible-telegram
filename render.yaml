@@ -9,8 +9,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: NODE_AUTH_TOKEN
-        sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
@@ -19,19 +17,3 @@ services:
         generateValue: true
       - key: PORT
         value: "10000"
-      - key: COORDINATOR_WS_URL
-        sync: false
-      - key: COORDINATOR_EXPECTED_HOSTNAME
-        sync: false
-      - key: COORDINATOR_REQUIRED_MODE
-        sync: false
-      - key: COORDINATOR_MRTD
-        sync: false
-      - key: COORDINATOR_INTEL_ROOT_FINGERPRINT
-        sync: false
-      - key: COORDINATOR_AZURE_MAA_ISSUER
-        sync: false
-      - key: COORDINATOR_AZURE_MAA_JWKS_URL
-        sync: false
-      - key: COORDINATOR_AZURE_MAA_POLICY_HASH
-        sync: false

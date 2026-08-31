@@ -13,7 +13,6 @@ const BASE_BRANCH = "main";
 const BRANCH_PREFIX = "automation/sdk-bump-";
 const ALLOWED_CHANGED_FILES = new Set(["package.json", "package-lock.json"]);
 const COMMIT_MESSAGE_PREFIX = "chore: bump";
-const PULL_REQUEST_ASSIGNEE = "JWMatheo";
 const PULL_REQUEST_LABEL = "infra";
 const GIT_STATUS_PATH_PREFIX = /^.{2} /u;
 const AUTOMATION_COMMIT_IDENTITY = {
@@ -47,11 +46,27 @@ export function sdkBumpPullRequestTitle(value) {
 export function sdkBumpPullRequestBody(value) {
   const version = validateSdkVersion(value);
   return [
-    `Update ${SDK_PACKAGE_NAME} to ${version}.`,
-    `Why: keep Telegram builds reproducible against the published SDK artifact.`,
+    "## Problem / Context",
     "",
-    "Validation run by the SDK dev package bump workflow:",
+    `The Telegram example must consume the exact public ${SDK_PACKAGE_NAME}@${version} artifact from npm.`,
+    "",
+    "## Change",
+    "",
+    `Pin ${SDK_PACKAGE_NAME} to ${version} in the package manifest and lockfile.`,
+    "",
+    "```mermaid",
+    "sequenceDiagram",
+    "  participant N as Public npm registry",
+    "  participant W as SDK bump workflow",
+    "  participant T as Telegram lockfile",
+    "  W->>N: Resolve exact version",
+    "  W->>T: Pin package and integrity",
+    "```",
+    "",
+    "## Validation",
+    "",
     "- `npm ci`",
+    "- `npm run test:runtime`",
     "- `npm run typecheck`",
     "- `npm run build`",
     "- `npm audit --audit-level=high`",
@@ -226,8 +241,6 @@ export function publishSdkBump(value, { env = process.env } = {}) {
       sdkBumpPullRequestTitle(version),
       "--body",
       sdkBumpPullRequestBody(version),
-      "--assignee",
-      PULL_REQUEST_ASSIGNEE,
       "--label",
       PULL_REQUEST_LABEL,
     ],
