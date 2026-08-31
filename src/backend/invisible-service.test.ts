@@ -6,9 +6,13 @@ const SDK_MIN_ENTRY_AMOUNT_LAMPORTS = 123_456_789;
 const SDK_INSTANT_PAYOUT_WINDOW_MS = 12_345;
 const DEPOSIT_LIFETIME_MS = 60_000;
 const SWAP_ID = "swap-1";
+const SECOND_SWAP_ID = "swap-2";
 const SYNC_SECRET = new Uint8Array(32).fill(1);
+const SECOND_SYNC_SECRET = new Uint8Array(32).fill(3);
 const RECOVERY_CODE = new Uint8Array(32).fill(2);
+const SECOND_RECOVERY_CODE = new Uint8Array(32).fill(4);
 const RECOVERY_CODE_HEX = "02".repeat(32);
+const SECOND_RECOVERY_CODE_HEX = "04".repeat(32);
 const DEMO_DESTINATION_ADDRESS = "CWphQhNYhrRo8hzWToYGYjor3CybNMgrQGYMXoon8Y7x";
 const DEPOSIT_ADDRESS = "deposit-address";
 const TELEGRAM_USER_ID = "telegram-user-1";
@@ -19,6 +23,7 @@ const originalCoordinatorUrl = process.env[COORDINATOR_WS_URL_ENV];
 let createSessionOptions: unknown;
 let contractRequestArgs: unknown;
 let refundArgs: unknown;
+let contractRequestCount = 0;
 
 const sdkMock = mock.module("@invisible-labs/sdk", {
   namedExports: {
@@ -36,17 +41,22 @@ const userSdkMock = mock.module("@invisible-labs/sdk/user", {
     MIN_ENTRY_AMOUNT_LAMPORTS: SDK_MIN_ENTRY_AMOUNT_LAMPORTS,
     async contractRequest(_session: unknown, args: unknown) {
       contractRequestArgs = args;
+      const isSecondTransfer = contractRequestCount++ === 1;
       return {
-        swapId: SWAP_ID,
+        swapId: isSecondTransfer ? SECOND_SWAP_ID : SWAP_ID,
         depositAddress: DEPOSIT_ADDRESS,
         amountLamports: SDK_MIN_ENTRY_AMOUNT_LAMPORTS,
         depositExpiresAtMs: Date.now() + DEPOSIT_LIFETIME_MS,
-        syncSecret: SYNC_SECRET,
-        recoveryCodeHex: RECOVERY_CODE_HEX,
+        syncSecret: isSecondTransfer ? SECOND_SYNC_SECRET : SYNC_SECRET,
+        recoveryCodeHex: isSecondTransfer
+          ? SECOND_RECOVERY_CODE_HEX
+          : RECOVERY_CODE_HEX,
       };
     },
-    recoveryCodeFromHex() {
-      return RECOVERY_CODE;
+    recoveryCodeFromHex(value: string) {
+      return value === SECOND_RECOVERY_CODE_HEX
+        ? SECOND_RECOVERY_CODE
+        : RECOVERY_CODE;
     },
     async requestRefund(_session: unknown, args: unknown) {
       refundArgs = args;
@@ -73,8 +83,12 @@ test("uses the public session API, SDK policy, and correlated refunds", async ()
   const { InvisibleService } = await import("./invisible-service.js");
   const service = new InvisibleService();
 
-  const transfer = await service.createTransfer(TELEGRAM_USER_ID);
-  await service.requestTransferRefund(TELEGRAM_USER_ID, transfer.transferId);
+  const firstTransfer = await service.createTransfer(TELEGRAM_USER_ID);
+  await service.createTransfer(TELEGRAM_USER_ID);
+  await service.requestTransferRefund(
+    TELEGRAM_USER_ID,
+    firstTransfer.transferId,
+  );
 
   assert.deepEqual(createSessionOptions, {
     coordinatorUrl: invisibleProdAzure(),
