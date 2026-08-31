@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const WORKFLOW_PATH = new URL(
   "../.github/workflows/sdk-dev-bump.yml",
   import.meta.url,
 );
+const PUBLIC_SETUP_PATHS = [
+  "../README.md",
+  "../.env.example",
+  "../.env.render.example",
+  "../.github/workflows/sdk-dev-bump.yml",
+  "../package.json",
+  "../package-lock.json",
+  "../render.yaml",
+];
+const REMOVED_PRIVATE_SETUP_PATHS = ["../.npmrc", "../Dockerfile.local-sdk"];
+const PRIVATE_SETUP_PATTERN =
+  /npm\.pkg\.github\.com|NODE_AUTH_TOKEN|SDK_PRIVATE_PACKAGE_READ_TOKEN|SDK_EXPECTED_(?:BUILD_HASH|CONFIG_HASH|COORDINATOR_STATIC_KEY|MRTD|RTMR)/u;
 
 describe("SDK dev bump workflow", () => {
   const workflow = readFileSync(WORKFLOW_PATH, "utf8");
@@ -50,6 +62,19 @@ describe("SDK dev bump workflow", () => {
     assert.match(workflow, /npm run typecheck/u);
     assert.match(workflow, /npm run build/u);
     assert.match(workflow, /npm audit --audit-level=high/u);
+  });
+
+  it("keeps every public setup surface credential-free", () => {
+    for (const path of PUBLIC_SETUP_PATHS) {
+      assert.doesNotMatch(
+        readFileSync(new URL(path, import.meta.url), "utf8"),
+        PRIVATE_SETUP_PATTERN,
+        path,
+      );
+    }
+    for (const path of REMOVED_PRIVATE_SETUP_PATHS) {
+      assert.equal(existsSync(new URL(path, import.meta.url)), false, path);
+    }
   });
 
   it("creates an idempotent version-specific pull request", () => {
